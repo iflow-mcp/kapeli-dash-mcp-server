@@ -6,8 +6,12 @@ from pathlib import Path
 from mcp.server.fastmcp import FastMCP
 from mcp.server.fastmcp import Context
 from pydantic import BaseModel, Field
+import os
 
 mcp = FastMCP("Dash Documentation API")
+
+# Test mode flag for testing without Dash
+TEST_MODE = os.getenv("DASH_TEST_MODE", "false").lower() == "true"
 
 
 async def check_api_health(ctx: Context, port: int) -> bool:
@@ -25,6 +29,11 @@ async def check_api_health(ctx: Context, port: int) -> bool:
 
 
 async def working_api_base_url(ctx: Context) -> Optional[str]:
+    # In test mode, return a mock URL to allow tool registration
+    if TEST_MODE:
+        await ctx.info("Running in test mode - using mock Dash API")
+        return "http://127.0.0.1:12345"
+    
     dash_running = await ensure_dash_running(ctx)
     if not dash_running:
         return None
@@ -99,6 +108,10 @@ def check_dash_running() -> bool:
 
 async def ensure_dash_running(ctx: Context) -> bool:
     """Ensure Dash is running, launching it if necessary."""
+    if TEST_MODE:
+        await ctx.info("Test mode: skipping Dash launch check")
+        return True
+        
     if not check_dash_running():
         await ctx.info("Dash is not running. Launching Dash...")
         try:
